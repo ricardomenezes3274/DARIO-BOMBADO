@@ -533,6 +533,7 @@ function desenhar(proTopo) {
     else b.removeAttribute('aria-current');
   });
   scrollTo(0, proTopo ? 0 : y);
+  publicarComum(); // deixa o treino do dia e o peso para o Dario Fit
 }
 
 /* ============================================================

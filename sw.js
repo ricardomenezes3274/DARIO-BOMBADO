@@ -7,7 +7,7 @@ const CACHE = 'meu-treino-v' + self.VERSAO;
 const ARQUIVOS = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'versao.js',
   'unidades.js', 'streak.js', 'graficos.js', 'corridas.js', 'recordes.js', 'medalhas.js',
-  'resumo.js', 'compartilhar.js', 'alternativas.js', 'treino.js', 'app.js',
+  'resumo.js', 'compartilhar.js', 'alternativas.js', 'compartilhado.js', 'treino.js', 'app.js',
   'icone-192.png', 'icone-512.png', 'icone-maskable-512.png',
 ];
 
