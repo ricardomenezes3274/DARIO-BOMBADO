@@ -9,6 +9,12 @@ const CONGELAMENTOS_POR_MES = 1;
 const somaDias = (s, n) => { const d = meioDia(s); d.setDate(d.getDate() + n); return iso(d); };
 const diaSemana = (s) => meioDia(s).getDay();
 const segundaDe = (s) => somaDias(s, -((diaSemana(s) + 6) % 7));
+
+// O que está programado para uma data: semana normal ou modo prova
+const ehProva = (data) => D.provas.includes(segundaDe(data));
+const agenda = (data) => (ehProva(data) ? SEMANA_PROVA : SEMANA)[diaSemana(data)] || [];
+const metaSemana = (seg) => [0, 1, 2, 3, 4, 5, 6].reduce((n, i) => n + agenda(somaDias(seg, i)).length, 0);
+const nomesData = (data) => agenda(data).map((x) => nomeDe(x.id)).join(' + ') || 'Descanso';
 const tipoDe = (id) => (D.corridas[id] ? 'corrida' : 'treino');
 
 // Junta o histórico por dia e descobre quando você começou a usar o app
@@ -22,12 +28,12 @@ function base() {
 // Trocar por outro treino vale: conta a quantidade de treinos e de corridas.
 function falta(data, b = base()) {
   const f = b.porDia[data];
-  return ['treino', 'corrida'].filter((t) => (f ? f[t].size : 0) < SEMANA[diaSemana(data)].filter((x) => tipoDe(x.id) === t).length);
+  return ['treino', 'corrida'].filter((t) => (f ? f[t].size : 0) < agenda(data).filter((x) => tipoDe(x.id) === t).length);
 }
 
 // descanso | feito | congelado | futuro | hoje | antes | perdido
 function estadoDia(data, b = base()) {
-  if (!SEMANA[diaSemana(data)].length) return 'descanso';
+  if (!agenda(data).length) return 'descanso';
   if (!falta(data, b).length) return 'feito';
   if (D.congelados.includes(data)) return 'congelado';
   const hoje = iso();
@@ -36,11 +42,11 @@ function estadoDia(data, b = base()) {
   return !b.inicio || data < b.inicio ? 'antes' : 'perdido';
 }
 
-// Anda semana por semana, do começo até hoje
-function sequencias() {
-  const b = base(), hoje = iso(), r = { dia: 0, recDia: 0, sem: 0, recSem: 0 };
+// Anda semana por semana, do começo até hoje (ou até outra data)
+function sequencias(ate = iso()) {
+  const b = base(), r = { dia: 0, recDia: 0, sem: 0, recSem: 0 };
   if (!b.inicio) return r;
-  for (let seg = segundaDe(b.inicio); seg <= hoje; seg = somaDias(seg, 7)) {
+  for (let seg = segundaDe(b.inicio); seg <= ate; seg = somaDias(seg, 7)) {
     const dias = [0, 1, 2, 3, 4, 5, 6].map((i) => estadoDia(somaDias(seg, i), b)).filter((e) => e !== 'descanso');
     for (const e of dias) {
       if (e === 'feito') r.recDia = Math.max(r.recDia, ++r.dia);
@@ -109,6 +115,34 @@ async function congelar() {
   avisar(r[0] === '+' ? 'Dia congelado. Sua streak está protegida!' : 'Dia descongelado.', r[0] === '+' ? 'gelo' : '');
 }
 
+/* ---------- Modo prova ---------- */
+const intervaloSemana = (seg) => `${dataBR(seg).slice(0, 5)} a ${dataBR(somaDias(seg, 6)).slice(0, 5)}`;
+const provasAtivas = () => D.provas.filter((s) => s >= segundaDe(iso())).sort();
+
+function cartaoProva() {
+  const at = provasAtivas();
+  return `<section class="card ${at.length ? 'prova' : ''}"><h2>📚 Modo prova</h2>
+    <p class="suave" style="margin-bottom:12px">${at.length ? `Ativo na semana de ${at.map(intervaloSemana).join(' e de ')}. Depois volta ao normal sozinho.`
+    : 'Semana mínima para época de prova: Inferior 1, Superior 1 e Superior 2 com 1 série a menos por exercício, mais as corridas moderada e leve.'}</p>
+    <button class="btn" data-a="prova">${at.length ? 'Mudar' : 'Ativar por uma semana'}</button></section>`;
+}
+const bannerProva = () => (ehProva(iso()) ? `<button class="prova-aviso" data-a="prova"><span>📚</span><span><b>Modo prova até domingo</b><small>Semana mínima. Cumpriu, a streak continua.</small></span></button>` : '');
+
+async function modoProva() {
+  const esta = segundaDe(iso()), prox = somaDias(esta, 7);
+  const op = (s, nome) => (D.provas.includes(s)
+    ? `<button class="btn perigo" data-r="${s}">Desativar ${nome}<small>${intervaloSemana(s)}</small></button>`
+    : `<button class="btn azul" data-r="${s}">Ativar ${nome}<small>${intervaloSemana(s)}</small></button>`);
+  const s = await abrirDialogo(`<h2>📚 Modo prova</h2><p>Segunda: Inferior 1. Terça: corrida moderada e Superior 1. Sexta: corrida leve e Superior 2. Quarta e quinta viram descanso. Cada exercício perde 1 série.</p>
+    ${op(esta, 'nesta semana')}${op(prox, 'na próxima semana')}<button class="btn centro" data-r="">Fechar</button>`);
+  if (!s) return;
+  const liga = !D.provas.includes(s);
+  D.provas = liga ? [...D.provas, s] : D.provas.filter((x) => x !== s);
+  if (!salvar()) return;
+  desenhar();
+  avisar(liga ? 'Modo prova ativado. Boa prova!' : 'Modo prova desativado.', liga ? 'bom' : '');
+}
+
 /* ---------- Festa ---------- */
 const semAnimacao = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -144,4 +178,5 @@ async function comemorar(antes, titulo, itens = []) {
   confete(innerWidth / 2, innerHeight / 2, 46, 230, d);
   setTimeout(() => d.querySelectorAll('[data-ate]').forEach((n) => { n.textContent = n.dataset.ate; n.classList.add('pulo'); }), 500);
   await pronto;
+  await festaMedalhas();
 }

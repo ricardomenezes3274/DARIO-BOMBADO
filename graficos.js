@@ -12,7 +12,7 @@ const COR = { bom: '#22d07a', ruim: '#ff5a67', igual: '#9aa0c3', peso: '#338ced'
 /* pts: [{ data, v }] em ordem de data
    faixa: true desenha a faixa ideal de ganho (0,5 a 1 kg por mês)
    sobeDesce: true pinta cada trecho de verde (subiu) ou vermelho (caiu) */
-function graficoLinha(chave, nome, pts, un, { cor = COR.igual, faixa = false, sobeDesce = false } = {}) {
+function graficoLinha(chave, nome, pts, un, { cor = COR.igual, faixa = false, sobeDesce = false, compara = (a, b) => b.v - a.v } = {}) {
   pts = pts.map((p) => ({ ...p }));
   const x0 = diaNum(pts[0].data), x1 = diaNum(pts.at(-1).data), meses = (x1 - x0) / 30.44, v0 = pts[0].v;
   const vs = pts.map((p) => p.v);
@@ -28,7 +28,7 @@ function graficoLinha(chave, nome, pts, un, { cor = COR.igual, faixa = false, so
 
   const u = pts.at(-1), fim = G.L - G.d;
   const xy = (p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-  const corDe = (a, b) => (b.v > a.v ? COR.bom : b.v < a.v ? COR.ruim : COR.igual);
+  const corDe = (a, b) => { const d = compara(a, b); return d > 0 ? COR.bom : d < 0 ? COR.ruim : COR.igual; };
   let grade = '';
   for (let v = y0; v <= y1 + 1e-6; v += passo) grade += `<line class="grade-l" x1="${G.e}" x2="${fim}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${G.e - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
   const linha = sobeDesce
@@ -73,24 +73,24 @@ function cartaoMedida(k) {
 
 /* ---------- Consistência: últimas 8 semanas ---------- */
 function cartaoConsistencia() {
-  const meta = Object.values(SEMANA).reduce((n, d) => n + d.length, 0), esta = segundaDe(iso());
+  const esta = segundaDe(iso());
   const sem = Array.from({ length: 8 }, (_, i) => {
     const ini = somaDias(esta, (i - 7) * 7), fim = somaDias(ini, 6);
-    return { ini, n: D.historico.filter((h) => h.data >= ini && h.data <= fim).length };
+    return { ini, meta: metaSemana(ini), n: D.historico.filter((h) => h.data >= ini && h.data <= fim).length };
   });
-  const teto = Math.max(meta, ...sem.map((s) => s.n)), base0 = G.A - G.b, alt = base0 - 24, larg = (G.L - 8) / 8;
+  const teto = Math.max(...sem.map((s) => Math.max(s.n, s.meta))), base0 = G.A - G.b, alt = base0 - 24, larg = (G.L - 8) / 8;
   const Y = (n) => base0 - (n / teto) * alt;
-  return `<section class="card"><h2>📅 Consistência</h2><p class="suave">Treinos e corridas por semana. Meta: ${meta}.</p>
-    <svg class="graf" viewBox="0 0 ${G.L} ${G.A}" role="img" aria-label="Últimas 8 semanas: ${sem.map((s) => `${dataCurta(s.ini)}, ${s.n}`).join('; ')}. Meta de ${meta}.">
-      <line class="grade-l" x1="4" x2="${G.L - 4}" y1="${base0}" y2="${base0}"/><line class="meta-l" x1="4" x2="${G.L - 4}" y1="${Y(meta)}" y2="${Y(meta)}"/>
+  return `<section class="card"><h2>📅 Consistência</h2><p class="suave">Treinos e corridas por semana. Nesta, a meta é ${sem[7].meta}.</p>
+    <svg class="graf" viewBox="0 0 ${G.L} ${G.A}" role="img" aria-label="Últimas 8 semanas: ${sem.map((s) => `${dataCurta(s.ini)}, ${s.n} de ${s.meta}`).join('; ')}.">
+      <line class="grade-l" x1="4" x2="${G.L - 4}" y1="${base0}" y2="${base0}"/>
       ${sem.map((s, i) => {
-    const x = 4 + i * larg + 7, w = larg - 14, y = Y(s.n), h = base0 - y, cx = x + w / 2;
-    return `${s.n ? `<path d="M${x} ${base0}V${y + 5}q0-5 5-5h${w - 10}q5 0 5 5V${base0}z" fill="${s.n >= meta ? COR.bom : '#8b6cf5'}"${h < 5 ? ' opacity=".9"' : ''}/>` : ''}
-        <text class="num" x="${cx}" y="${y - 6}" text-anchor="middle">${s.n}</text><text x="${cx}" y="${G.A - 8}" text-anchor="middle">${i === 7 ? 'agora' : dataBR(s.ini).slice(0, 5)}</text>`;
+    const x = 4 + i * larg + 7, w = larg - 14, y = Y(s.n), cx = x + w / 2, m = Y(s.meta);
+    return `${s.n ? `<path d="M${x} ${base0}V${y + 5}q0-5 5-5h${w - 10}q5 0 5 5V${base0}z" fill="${s.n >= s.meta ? COR.bom : '#8b6cf5'}"/>` : ''}
+        <line class="meta-l" x1="${x - 5}" x2="${x + w + 5}" y1="${m}" y2="${m}"/>
+        <text class="num" x="${cx}" y="${Math.abs(y - 6 - m) < 14 && s.n < s.meta ? y + 16 : y - 6}" text-anchor="middle">${s.n}</text><text x="${cx}" y="${G.A - 8}" text-anchor="middle">${i === 7 ? 'agora' : dataBR(s.ini).slice(0, 5)}</text>`;
   }).join('')}</svg>
-    <p class="legenda"><i style="background:${COR.bom}"></i>meta batida<i style="background:#8b6cf5"></i>abaixo da meta</p></section>`;
+    <p class="legenda"><i style="background:${COR.bom}"></i>meta batida<i style="background:#8b6cf5"></i>abaixo<i class="l-meta"></i>meta</p></section>`;
 }
-
 /* ---------- Carga de cada exercício ---------- */
 function evolucaoExercicios() {
   const nomeAtual = {}, grupos = new Map();
@@ -107,25 +107,29 @@ function evolucaoExercicios() {
   return [...grupos.values()].map((g) => {
     const datas = Object.keys(g.dias).sort(), comCarga = datas.some((d) => g.dias[d].lbs > 0);
     const k = comCarga ? 'lbs' : 'reps'; // sem carga (peso do corpo): acompanha as reps
-    return { nome: g.nome, un: k, pts: datas.map((data) => ({ data, v: g.dias[data][k] })).filter((p) => p.v > 0) };
+    return { nome: g.nome, un: k, pts: datas.map((data) => ({ data, base: g.dias[data][k], v: k === 'lbs' ? r1(telaCarga(g.dias[data][k])) : g.dias[data][k] })).filter((p) => p.v > 0) };
   });
 }
 
+let abaEv = 'geral'; // geral | cargas | corridas | corpo
 function telaEvolucao() {
   const exs = evolucaoExercicios(), com = exs.filter((e) => e.pts.length), sem = exs.filter((e) => !e.pts.length);
   const aberto = com.findIndex((e) => e.pts.length > 1);
   const s = sequencias(), treinos = D.historico.length;
-  return `<header class="topo"><h1>Evolução</h1></header>
+  const topo = `<header class="topo"><h1>Evolução</h1></header><div class="abas quatro">${Object.entries({ geral: 'Geral', cargas: 'Cargas', corridas: 'Corridas', corpo: 'Corpo' }).map(([k, n]) => `<button data-a="evaba" data-v="${k}" aria-pressed="${k === abaEv}">${n}</button>`).join('')}</div>`;
+  if (abaEv === 'corridas') return topo + evolucaoCorridas();
+  if (abaEv === 'corpo') return topo + cartaoMedida('peso') + cartaoMedida('cintura');
+  if (abaEv === 'geral') return topo + `
     <section class="tres"><div style="--cor:#7c4df0"><b>${treinos}</b><span>${treinos === 1 ? 'treino feito' : 'treinos feitos'}</span></div>
       <div style="--cor:#d9600a"><b>${s.recDia}</b><span>recorde de dias</span></div><div style="--cor:#1877d8"><b>${s.recSem}</b><span>recorde de semanas</span></div></section>
-    ${cartaoConsistencia()}
-    <h2 class="sep">🏋️ Carga por exercício</h2>
-    ${com.map((e, i) => {
-    const a = e.pts[0].v, b = e.pts.at(-1).v, d = b - a;
+    <div class="atalhos"><button data-a="aba" data-v="recordes" style="--cor:#9a6a00"><span>🏆</span>Recordes</button><button data-a="aba" data-v="medalhas" style="--cor:#0f7d4c"><span>🏅</span>Medalhas</button><button data-a="aba" data-v="resumos" style="--cor:#b3246b"><span>🎬</span>Resumos</button></div>
+    ${cartaoConsistencia()}`;
+  return topo + `${com.map((e, i) => {
+    const peso = e.un === 'lbs', a = e.pts[0], b = e.pts.at(-1), un = peso ? uCarga() : 'reps';
+    const compara = (x, y) => (peso ? comparaCarga(x.base, y.base) : y.v - x.v), d = compara(a, b);
     return `<section class="card"><details ${i === aberto ? 'open' : ''}><summary><span class="ico">${icone(e.nome)}</span><strong>${esc(e.nome)}</strong>
-        <em class="${d > 0 ? 'sobe-t' : d < 0 ? 'cai-t' : ''}"><b>${fmt(b, 2)} ${e.un}</b>${e.pts.length > 1 ? `<small>${d > 0 ? '▲ ' : d < 0 ? '▼ ' : ''}${d ? comSinal(d) : 'igual'}</small>` : ''}</em></summary>
-        ${e.pts.length > 1 ? graficoLinha('ex' + i, e.un === 'lbs' ? 'Maior carga do dia' : 'Mais reps do dia', e.pts, e.un, { sobeDesce: true }) : '<p class="suave">O gráfico aparece no segundo treino deste exercício.</p>'}</details></section>`;
+        <em class="${d > 0 ? 'sobe-t' : d < 0 ? 'cai-t' : ''}"><b>${peso ? txtCarga(b.base) : `${b.v} reps`}</b>${e.pts.length > 1 ? `<small>${d > 0 ? '▲ ' : d < 0 ? '▼ ' : ''}${d ? comSinal(r1(b.v - a.v)) : 'igual'}</small>` : ''}</em></summary>
+        ${e.pts.length > 1 ? graficoLinha('ex' + i, e.un === 'lbs' ? 'Maior carga do dia' : 'Mais reps do dia', e.pts, un, { sobeDesce: true, compara }) : '<p class="suave">O gráfico aparece no segundo treino deste exercício.</p>'}</details></section>`;
   }).join('')}
-    ${sem.length ? `<p class="suave" style="margin:0 4px 20px">${com.length ? 'Ainda sem registro' : 'Finalize um treino e a evolução aparece aqui. Exercícios'}: ${sem.map((e) => esc(e.nome)).join(', ')}.</p>` : ''}
-    <h2 class="sep">Corpo</h2>${cartaoMedida('peso')}${cartaoMedida('cintura')}`;
+    ${sem.length ? `<p class="suave" style="margin:0 4px 20px">${com.length ? 'Ainda sem registro' : 'Finalize um treino e a evolução aparece aqui. Exercícios'}: ${sem.map((e) => esc(e.nome)).join(', ')}.</p>` : ''}`;
 }
