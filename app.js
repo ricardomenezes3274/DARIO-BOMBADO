@@ -193,6 +193,7 @@ function carregar() {
     return conferir(JSON.parse(txt));
   } catch (e) {
     localStorage.setItem(CHAVE + '-com-erro', txt); // não joga fora o que não conseguiu ler
+    localStorage.removeItem(CHAVE); localStorage.removeItem(CHAVE + '-sync'); // com a conta conectada, baixa tudo da nuvem de novo
     return dadosPadrao();
   }
 }
@@ -200,6 +201,7 @@ function carregar() {
 function salvar() {
   try {
     localStorage.setItem(CHAVE, JSON.stringify(D));
+    depoisDeSalvar();
     return true;
   } catch (e) {
     avisar('Não consegui salvar! Exporte um backup em Ajustes.');
@@ -373,9 +375,9 @@ function salvarCorpo() {
    8. TELA 4: AJUSTES E BACKUP
    ============================================================ */
 function telaAjustes() {
-  return `<header class="topo"><h1>Ajustes</h1></header>${cartaoUnidades()}
+  return `<header class="topo"><h1>Ajustes</h1></header>${cartaoConta()}${cartaoUnidades()}
     <section class="card"><h2>💾 Backup</h2>
-      <p class="suave" style="margin:6px 0 14px">Seus dados ficam só neste celular. Se você limpar os dados do Chrome ou trocar de aparelho, eles somem. Exporte uma vez por semana e guarde no Google Drive.</p>
+      <p class="suave" style="margin:6px 0 14px">${syncLigado() && lerConta() ? 'Com a conta conectada, seus dados já ficam na nuvem. O backup é uma segurança extra.' : 'Seus dados ficam só neste celular. Se você limpar os dados do navegador ou trocar de aparelho, eles somem. Exporte uma vez por semana e guarde no Google Drive.'}</p>
       <p style="margin-bottom:12px">Último backup: ${D.ultimoBackup ? dataBR(D.ultimoBackup) : 'nunca'}</p>
       <button class="btn forte" data-a="exportar">Exportar dados</button>
       <button class="btn" data-a="importar">Importar backup</button>
@@ -385,7 +387,7 @@ function telaAjustes() {
       <button data-a="descanso" data-v="15" aria-label="Aumentar descanso">+</button></div></section>
     <section class="card"><h2>📲 Instalar no celular</h2>${instalado() ? '<p class="suave">O app já está instalado neste aparelho.</p>'
     : pedidoInstalar ? '<button class="btn forte" data-a="instalar" style="margin-top:12px">Instalar app</button>'
-      : '<p class="suave">No Chrome do Android, toque nos três pontinhos e em "Adicionar à tela inicial" ou "Instalar app".</p>'}</section>
+      : TEXTO_INSTALAR}</section>
     <p class="suave" style="text-align:center">Versão ${self.VERSAO}</p><button class="btn centro" data-a="procurar-versao">🔄 Procurar atualização</button>`;
 }
 
@@ -398,10 +400,7 @@ addEventListener('appinstalled', () => { pedidoInstalar = null; avisar('App inst
 function exportar() {
   D.ultimoBackup = iso();
   salvar();
-  const url = URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `meu-treino-${iso()}.json` });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  guardarArquivo(`meu-treino-${iso()}.json`, JSON.stringify(D, null, 2));
   desenhar();
   avisar('Backup baixado. Guarde no Google Drive!', 'bom');
 }
@@ -413,7 +412,7 @@ async function importar(arquivo) {
   } catch (e) {
     return avisar('Este arquivo não é um backup válido. Nada foi alterado.');
   }
-  if (!(await perguntar('Substituir seus dados?', `O backup tem ${novo.historico.length} treinos/corridas e ${novo.corpo.length} registros do corpo.\nTudo que está no app agora será trocado por ele.`, 'Importar'))) return;
+  if (!(await perguntar('Substituir seus dados?', `O backup tem ${novo.historico.length} treinos/corridas e ${novo.corpo.length} registros do corpo.\nTudo que está no app agora será trocado por ele${syncLigado() && lerConta() ? ', também nos seus outros celulares' : ''}.`, 'Importar'))) return;
   const antes = D;
   D = novo;
   if (!salvar()) { D = antes; return; }
@@ -618,6 +617,8 @@ const ACOES = {
   'backup-depois': () => { D.lembrarDepois = somaDias(iso(), 3); salvar(); desenhar(); },
   'procurar-versao': procurarVersao,
   'trocar-versao': () => registro?.waiting?.postMessage('trocar'),
+  'sync-agora': () => sincronizar(),
+  'sair-conta': sairConta,
   exportar,
   importar: () => $('#arquivo').click(),
 };

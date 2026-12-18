@@ -181,7 +181,7 @@ const nomeDe = (id) => (D.treinos[id] || D.corridas[id]).nome;
 function lembreteBackup() {
   const hoje = iso(), ref = D.ultimoBackup || [...D.historico, ...D.corpo].map((x) => x.data).sort()[0];
   if (!ref || diaNum(hoje) - diaNum(ref) < 14 || D.lembrarDepois > hoje) return '';
-  return `<section class="card alerta"><h2>💾 Hora do backup</h2><p class="suave">${D.ultimoBackup ? `O último foi em ${dataBR(D.ultimoBackup)}.` : 'Você ainda não fez nenhum.'} Seus dados existem só neste celular.</p>
+  return `<section class="card alerta"><h2>💾 Hora do backup</h2><p class="suave">${D.ultimoBackup ? `O último foi em ${dataBR(D.ultimoBackup)}.` : 'Você ainda não fez nenhum.'} ${syncLigado() && lerConta() ? 'Seus dados já estão na nuvem, mas uma cópia extra é bom.' : 'Seus dados existem só neste celular.'}</p>
     <div class="grade dois"><button class="btn forte" data-a="exportar">Exportar</button><button class="btn" data-a="backup-depois">Depois</button></div></section>`;
 }
 

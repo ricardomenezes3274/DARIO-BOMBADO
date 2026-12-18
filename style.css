@@ -390,3 +390,12 @@ dialog .aviso-d { padding: 10px 12px; border-radius: 12px; background: var(--bom
 /* ---------- Aviso de versão nova ---------- */
 #nova { position: fixed; z-index: 11; top: calc(10px + env(safe-area-inset-top)); left: 12px; right: 12px; min-height: 56px; padding: 10px 16px; border-radius: 18px; background: var(--atencao); color: #2b1f00; font-weight: 800; box-shadow: 0 8px 30px #0008; }
 #nova[hidden] { display: none; }
+
+/* Conta e troca de app */
+input[type=email], input[type=password] {
+  width: 100%; min-width: 0; height: 52px; border: 1px solid transparent; border-radius: 14px;
+  background: var(--campo); color: var(--texto); font: inherit; font-size: 17px; padding: 0 12px;
+}
+#outro-app { display: block; width: fit-content; margin: calc(10px + env(safe-area-inset-top)) auto -8px; padding: 12px 20px; border-radius: 24px; background: var(--campo); color: var(--texto); font-weight: 700; font-size: 15px; text-decoration: none; }
+#outro-app[hidden] { display: none; }
+#outro-app:not([hidden]) + main { padding-top: 14px; }

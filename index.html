@@ -7,12 +7,14 @@
   <meta name="description" content="Meu app pessoal de treino">
   <title>Dario Bombado</title>
   <link rel="manifest" href="manifest.webmanifest">
+  <script>if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.querySelector('link[rel=manifest]').href = 'manifest-iphone.webmanifest';</script>
   <link rel="icon" href="icone-192.png">
   <link rel="apple-touch-icon" href="icone-192.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <!-- O conteúdo de cada tela é montado pelo app.js dentro deste <main> -->
+  <a id="outro-app" href="#" hidden>🍗 Ir para Dieta</a>
   <main id="app"></main>
 
   <button id="nova" data-a="trocar-versao" hidden>✨ Nova versão pronta. Toque para atualizar.</button>
@@ -49,6 +51,9 @@
   <script src="alternativas.js"></script>
   <script src="compartilhado.js"></script>
   <script src="treino.js"></script>
+  <script src="nuvem.js"></script>
+  <script src="sync.js"></script>
   <script src="app.js"></script>
+  <script>ligarOutroApp(); iniciarSync();</script>
 </body>
 </html>

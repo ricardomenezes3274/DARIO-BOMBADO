@@ -22,6 +22,9 @@ App pessoal de treino. Funciona no celular, instalado na tela inicial e sem inte
 | `graficos.js` | Gráficos e a tela Evolução |
 | `manifest.webmanifest` | Nome e ícone usados na instalação |
 | `sw.js` | Guarda uma cópia no celular para funcionar offline |
+| `manifest-iphone.webmanifest` | O mesmo, para o iPhone usar um ícone só nos dois apps |
+| `nuvem.js` | Endereço da nuvem e o que é sincronizado |
+| `sync.js` | Sincronização entre celulares (igual nos dois apps) |
 | `icone-*.png` | Ícones |
 
 ## 1. Criar a conta no GitHub
@@ -35,13 +38,13 @@ App pessoal de treino. Funciona no celular, instalado na tela inicial e sem inte
 1. No canto superior direito, clique em **+** e depois em **New repository**.
 2. Em **Repository name**, escreva `DARIO-BOMBADO`. Deixe **Public** e clique em **Create repository**.
 3. Na página que abrir, clique no link **uploading an existing file**.
-4. Abra a pasta `treino` no computador, selecione os 20 arquivos **de dentro** dela (Ctrl+A) e arraste para a página.
-5. Espere os 20 carregarem e clique em **Commit changes**.
+4. Abra a pasta `treino` no computador, selecione todos os arquivos **de dentro** dela (Ctrl+A) e arraste para a página.
+5. Espere todos carregarem e clique em **Commit changes**.
 6. No repositório, abra **Settings** e depois **Pages**, no menu da esquerda.
 7. Em **Source**, deixe **Deploy from a branch**. Em **Branch**, escolha **main** e **/ (root)**. Clique em **Save**.
 8. Espere de 1 a 3 minutos e recarregue a página. O endereço aparece no topo: `https://ricardomenezes3274.github.io/DARIO-BOMBADO/`
 
-O código fica público, com os treinos padrão. O que você registra (cargas, histórico, peso e cintura) fica só no seu celular.
+O código fica público, com os treinos padrão. O que você registra (cargas, histórico, peso e cintura) não vai para o GitHub: fica no seu celular e, se você entrar na sua conta, na sua nuvem privada.
 
 ## 3. Instalar no Android
 
@@ -49,6 +52,19 @@ O código fica público, com os treinos padrão. O que você registra (cargas, h
 2. No app, abra **Ajustes** e toque em **Instalar app**. Se o botão não aparecer, toque nos três pontinhos do Chrome e em **Adicionar à tela inicial** ou **Instalar app**.
 3. Abra uma vez pelo ícone com internet. Depois, teste em modo avião.
 
+## Sincronizar S23 e iPhone
+
+Em **Ajustes > Sincronização**, entre com a mesma conta nos dois celulares. Depois é só abrir o app com internet.
+Cada app salva primeiro no celular e depois troca com a nuvem (Firebase, projeto `dario-apps`) só o que mudou.
+Se o mesmo registro mudar nos dois, vale a mudança mais recente. Esqueceu a senha? Troque no painel do Firebase, em **Authentication > Users**.
+
+O endereço do projeto fica em `nuvem.js` e é público. Quem protege os dados são o login e as regras do banco. Nunca coloque senha nos arquivos.
+
+## Instalar no iPhone
+
+1. Abra o endereço no **Safari**.
+2. Toque em **Compartilhar** e em **Adicionar à Tela de Início**.
+3. Instale só um dos dois apps: o botão no topo troca entre treino e dieta, com o mesmo login.
 ## 4. Atualizar o app
 
 No computador:
@@ -67,6 +83,6 @@ Seus treinos continuam no celular. Para atualizar, não desinstale o app, não l
 
 ## Cuidado com os dados
 
-Eles ficam só no navegador do celular. Limpar os dados do Chrome ou trocar de aparelho apaga tudo.
+Sem entrar na conta, eles ficam só no navegador do celular, e limpar os dados do navegador apaga tudo. Com a conta, o app baixa tudo da nuvem de novo.
 O app lembra do backup a cada 2 semanas: toque em **Exportar** e guarde o arquivo no Google Drive.
 Para recuperar, use **Ajustes > Importar backup**.
